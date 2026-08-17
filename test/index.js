@@ -9,6 +9,7 @@ const githubZip = path.join(__dirname, 'github.zip')
 const noPermissionsZip = path.join(__dirname, 'no-permissions.zip')
 const subdirZip = path.join(__dirname, 'file-in-subdir-without-subdir-entry.zip')
 const symlinkDestZip = path.join(__dirname, 'symlink-dest.zip')
+const symlinkLeafZip = path.join(__dirname, 'symlink-leaf.zip')
 const symlinkZip = path.join(__dirname, 'symlink.zip')
 const brokenZip = path.join(__dirname, 'broken.zip')
 
@@ -127,6 +128,21 @@ if (process.platform !== 'win32') {
     await pathExists(t, path.join(symlinkDestDir, 'ccc'), 'parent folder created')
     await pathDoesntExist(t, path.join(symlinkDestDir, 'ccc/file.txt'), 'file not created in original folder')
     await pathDoesntExist(t, path.join(dirPath, 'file.txt'), 'file not created in symlink target')
+  })
+
+  test('symlink at the leaf is not written through', async t => {
+    const parent = await mkdtemp(t, 'symlink-leaf')
+    const dirPath = path.join(parent, 'dest')
+    await fs.mkdir(dirPath)
+    const canary = path.join(parent, 'canary.txt')
+    await fs.writeFile(canary, 'ORIGINAL')
+
+    await t.throwsAsync(extract(symlinkLeafZip, { dir: dirPath }), {
+      message: /Out of bound path ".*?" found while processing file pwn/
+    })
+
+    t.is(await fs.readFile(canary, 'utf8'), 'ORIGINAL', 'file outside the target directory is untouched')
+    t.true((await fs.lstat(path.join(dirPath, 'pwn'))).isSymbolicLink(), 'planted symlink refused, not followed')
   })
 
   test('defaultDirMode', async t => {
