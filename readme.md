@@ -48,6 +48,14 @@ async function main () {
 
 Default modes are only used if no permissions are set in the zip file.
 
+## Security
+
+Extraction is confined to the target directory. Entries whose path resolves
+outside of it are rejected, symlink entries pointing outside of it are rejected
+rather than created, and an existing symlink at a destination path is removed
+instead of being written through, so a malicious archive cannot read from or
+write to arbitrary locations on the filesystem.
+
 ## CLI Usage
 
 ```
